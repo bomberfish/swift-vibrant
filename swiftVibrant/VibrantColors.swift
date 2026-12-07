@@ -6,7 +6,8 @@
 //  Copyright © 2020 Bryce Dougherty. All rights reserved.
 //
 
-import UIKit
+
+import CoreGraphics
 
 public typealias Vec3<T> = (T, T, T)
 public typealias RGB = (r: UInt8, g: UInt8, b: UInt8)
@@ -39,7 +40,7 @@ public class Swatch: Equatable {
 
     private var _hex: String?
     
-    private var _uiColor: UIColor?
+    private var _uiColor: PlatformColor?
 
     var r: UInt8 { self._rgb.r }
 
@@ -66,7 +67,7 @@ public class Swatch: Equatable {
     }
 
     
-    public var uiColor: UIColor {
+    public var uiColor: PlatformColor {
         if self._uiColor == nil {
             let rgb = self._rgb
             self._uiColor = apply(rgbToUIColor, rgb)
@@ -109,29 +110,29 @@ public class Swatch: Equatable {
         return self._yiq!
     }
 
-    private var _titleTextColor: UIColor?
+    private var _titleTextColor: PlatformColor?
 
-    private var _bodyTextColor: UIColor?
+    private var _bodyTextColor: PlatformColor?
 
-    public var titleTextColor: UIColor {
+    public var titleTextColor: PlatformColor {
         if self._titleTextColor == nil {
             self._titleTextColor = self.getYiq() < 200 ? .white : .black
         }
         return self._titleTextColor!
     }
 
-    public var bodyTextColor: UIColor {
+    public var bodyTextColor: PlatformColor {
         if self._bodyTextColor == nil {
             self._bodyTextColor = self.getYiq() < 150 ? .white : .black
         }
         return self._bodyTextColor!
     }
 
-    public func getTitleTextColor()->UIColor {
+    public func getTitleTextColor()->PlatformColor {
         return self.titleTextColor
     }
 
-    public func getBodyTextColor()->UIColor {
+    public func getBodyTextColor()->PlatformColor {
         return self.bodyTextColor
     }
     

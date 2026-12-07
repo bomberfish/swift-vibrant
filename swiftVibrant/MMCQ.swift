@@ -17,8 +17,8 @@
 //  Sven Woltmann - for the fast Java Implementation
 //  https://github.com/SvenWoltmann/color-thief-java
 
+import CoreGraphics
 import Foundation
-import UIKit
 
 /// MMCQ (modified median cut quantization) algorithm from
 /// the Leptonica library (http://www.leptonica.com/).
@@ -43,8 +43,8 @@ public struct Color {
         self.b = b
     }
     
-    public func makeUIColor() -> UIColor {
-        return UIColor(red: CGFloat(r) / CGFloat(255), green: CGFloat(g) / CGFloat(255), blue: CGFloat(b) / CGFloat(255), alpha: CGFloat(1))
+    public func makeUIColor() -> PlatformColor {
+        return PlatformColor(red: CGFloat(r) / CGFloat(255), green: CGFloat(g) / CGFloat(255), blue: CGFloat(b) / CGFloat(255), alpha: CGFloat(1))
     }
 }
 
@@ -102,10 +102,10 @@ internal func makeHistogramAndVBox(from pixels: [UInt8], quality: Int, ignoreWhi
     
     let pixelCount = pixels.count / 4
     for i in stride(from: 0, to: pixelCount, by: quality) {
-        let a = pixels[i * 4 + 0]
-        let b = pixels[i * 4 + 1]
-        let g = pixels[i * 4 + 2]
-        let r = pixels[i * 4 + 3]
+        let r = pixels[i * 4 + 0]
+        let g = pixels[i * 4 + 1]
+        let b = pixels[i * 4 + 2]
+        let a = pixels[i * 4 + 3]
         
         // If pixel is not mostly opaque or white
         guard a >= 125 && !(ignoreWhite && r > 250 && g > 250 && b > 250) else {

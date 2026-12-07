@@ -6,8 +6,8 @@
 //  Copyright © 2020 Bryce Dougherty. All rights reserved.
 //
 
+import CoreGraphics
 import Foundation
-import UIKit
 
 
 struct DELTAE94_DIFF_STATUS {
@@ -27,26 +27,34 @@ struct newErr: Error {
     let message: String
 }
 
-public func uiColorToRgb(_ color: UIColor)->RGB {
+public func uiColorToRgb(_ color: PlatformColor)->RGB {
     var r: CGFloat = 0
     var g: CGFloat = 0
     var b: CGFloat = 0
+    #if canImport(AppKit) && !canImport(UIKit)
+    (color.usingColorSpace(.deviceRGB) ?? color).getRed(&r, green: &g, blue: &b, alpha: nil)
+    #else
     color.getRed(&r, green: &g, blue: &b, alpha: nil)
+    #endif
     return (UInt8(r * 255), UInt8(g * 255), UInt8(b * 255))
 }
 
-public func rgbToUIColor(_ r: UInt8, _ g: UInt8, _ b: UInt8)->UIColor {
-    return UIColor.init(red: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, alpha: 1)
+public func rgbToUIColor(_ r: UInt8, _ g: UInt8, _ b: UInt8)->PlatformColor {
+    return PlatformColor.init(red: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, alpha: 1)
 }
-public func uiColorToHsl(_ color: UIColor)->HSL {
+public func uiColorToHsl(_ color: PlatformColor)->HSL {
     var h:CGFloat = 0
     var s:CGFloat = 0
     var l:CGFloat = 0
+    #if canImport(AppKit) && !canImport(UIKit)
+    (color.usingColorSpace(.deviceRGB) ?? color).getHue(&h, saturation: &s, brightness: &l, alpha: nil)
+    #else
     color.getHue(&h, saturation: &s, brightness: &l, alpha: nil)
+    #endif
     return (Double(h),Double(s),Double(l))
 }
-public func hslToUIColor(_ h: Double, _ s: Double, _ l: Double)->UIColor {
-    return UIColor.init(hue: CGFloat(h), saturation: CGFloat(s), brightness: CGFloat(l), alpha: 1)
+public func hslToUIColor(_ h: Double, _ s: Double, _ l: Double)->PlatformColor {
+    return PlatformColor.init(hue: CGFloat(h), saturation: CGFloat(s), brightness: CGFloat(l), alpha: 1)
 }
 
 

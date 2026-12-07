@@ -6,8 +6,8 @@
 //  Copyright © 2020 Bryce Dougherty. All rights reserved.
 //
 
+import CoreGraphics
 import Foundation
-import UIKit
 
 public class Vibrant {
     
@@ -27,17 +27,17 @@ public class Vibrant {
         fileprivate var combinedFilter: Filter?
     }
     
-    public static func from( _ src: UIImage)->Builder {
+    public static func from( _ src: PlatformImage)->Builder {
         return Builder(src)
     }
 
     var opts: Options
-    var src: UIImage
+    var src: PlatformImage
     
     private var _palette: Palette?
     public var palette: Palette? { _palette }
     
-    public init(src: UIImage, opts: Options?) {
+    public init(src: PlatformImage, opts: Options?) {
         self.src = src
         self.opts = opts ?? Options()
         self.opts.combinedFilter = Filter.combineFilters(filters: self.opts.filters)

@@ -6,14 +6,19 @@
 //  Copyright © 2020 Bryce Dougherty. All rights reserved.
 //
 
+import CoreGraphics
 import Foundation
-import UIKit
 
 public class Image {
-    var image: UIImage
+    var image: PlatformImage
     
-    init(image: UIImage) {
+    /// The pixels of the image, once scaled: kept as a CGImage so that
+    /// both platforms read them the same way.
+    private var cgImage: CGImage?
+    
+    init(image: PlatformImage) {
         self.image = image
+        self.cgImage = image.vibrantCGImage
     }
     
     func applyFilter(_ filter: Filter)->[UInt8] {
@@ -36,16 +41,19 @@ public class Image {
                 pixels[offset + 3] = 0
             }
         }
-        return imageData
+        return pixels
     }
     
     func getImageData()->[UInt8]? {
-        return Image.makeBytes(from: self.image)
+        guard let cgImage = self.cgImage else {
+            return nil
+        }
+        return Image.makeBytes(from: cgImage)
     }
     
     func scaleTo(size maxSize: CGFloat?, quality: Int) {
-        let width = image.size.width
-        let height = image.size.height
+        let width = image.vibrantSize.width
+        let height = image.vibrantSize.height
         
         var ratio:CGFloat = 1.0
         if maxSize != nil && maxSize! > 0 {
@@ -62,33 +70,32 @@ public class Image {
     }
     
     func scale(by scale: CGFloat) {
-        self.image = Image.scaleImage(image: self.image, by: scale)
+        guard let cgImage = self.cgImage else { return }
+        self.cgImage = Image.scaleImage(cgImage, by: scale)
     }
     
-    private static func scaleImage(image: UIImage, by scale: CGFloat)->UIImage {
-        if scale == 1 { return image }
+    private static func scaleImage(_ imageRef: CGImage, by scale: CGFloat)->CGImage {
+        if scale == 1 { return imageRef }
         
-        let imageRef = image.cgImage!
-        let width = imageRef.width
-        let height = imageRef.height
+        let width = max(Int((CGFloat(imageRef.width) * scale).rounded()), 1)
+        let height = max(Int((CGFloat(imageRef.height) * scale).rounded()), 1)
         
-        var bounds = CGSize(width: width, height: height)
-        
-        bounds.width = CGFloat(width) * scale
-        bounds.height = CGFloat(height) * scale
-        
-        UIGraphicsBeginImageContext(bounds)
-        image.draw(in: CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height))
-        let imageCopy = UIGraphicsGetImageFromCurrentImageContext()
-        UIGraphicsEndImageContext()
-        
-        return imageCopy ?? image
-    }
-    
-    private static func makeBytes(from image: UIImage) -> [UInt8]? {
-        guard let cgImage = image.cgImage else {
-            return nil
+        guard let context = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+                return imageRef
         }
+        context.interpolationQuality = .medium
+        context.draw(imageRef, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage() ?? imageRef
+    }
+    
+    private static func makeBytes(from cgImage: CGImage) -> [UInt8]? {
         if isCompatibleImage(cgImage) {
             return makeBytesFromCompatibleImage(cgImage)
         } else {
@@ -105,9 +112,9 @@ public class Image {
         }
         let bitmapInfo = cgImage.bitmapInfo
         let alpha = bitmapInfo.rawValue & CGBitmapInfo.alphaInfoMask.rawValue
-        let alphaRequirement = (alpha == CGImageAlphaInfo.noneSkipLast.rawValue || alpha == CGImageAlphaInfo.last.rawValue)
+        let alphaRequirement = (alpha == CGImageAlphaInfo.noneSkipLast.rawValue)
         let byteOrder = bitmapInfo.rawValue & CGBitmapInfo.byteOrderMask.rawValue
-        let byteOrderRequirement = (byteOrder == CGBitmapInfo.byteOrder32Little.rawValue)
+        let byteOrderRequirement = (byteOrder == 0 || byteOrder == CGBitmapInfo.byteOrder32Big.rawValue)
         if !(alphaRequirement && byteOrderRequirement) {
             return false
         }
@@ -146,10 +153,20 @@ public class Image {
             bitsPerComponent: 8,
             bytesPerRow: 4 * width,
             space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else {
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
                 return nil
         }
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        // The context holds colour multiplied by alpha; the filters and the
+        // quantizer want it as it was.
+        for offset in stride(from: 0, to: rawData.count, by: 4) {
+            let alpha = Int(rawData[offset + 3])
+            if alpha > 0 && alpha < 255 {
+                for part in 0..<3 {
+                    rawData[offset + part] = UInt8(min(Int(rawData[offset + part]) * 255 / alpha, 255))
+                }
+            }
+        }
         return rawData
     }
 }

@@ -1,6 +1,6 @@
 # swift-vibrant
 
-Generate a color palette from a UIImage. 
+Generate a color palette from a UIImage (iOS) or an NSImage (macOS). `PlatformImage` and `PlatformColor` stand for the one of the platform. 
 
 Other color palette generators will only give you a list of the dominant colors in an image. Vibrant does much more. 
 

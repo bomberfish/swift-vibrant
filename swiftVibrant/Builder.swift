@@ -7,16 +7,17 @@
 //
 
 
-import UIKit
+
+import CoreGraphics
 
 public typealias Callback<T> = (T)->Void
 
 public class Builder {
 
-    private var _src: UIImage
+    private var _src: PlatformImage
     private var _opts: Vibrant.Options
     
-    init(_ src: UIImage, _ opts: Vibrant.Options = Vibrant.Options()) {
+    init(_ src: PlatformImage, _ opts: Vibrant.Options = Vibrant.Options()) {
         self._src = src
         self._opts = opts
     }
